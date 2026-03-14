@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """
-LLMUniversalFile Flask API Server
-通用文件格式API服务器 - 提供文件格式转换和处理服务
+LLMUniversalFile Flask API Server with Modern Web Interface
+通用文件格式API服务器 - 提供文件格式转换和处理服务 + 现代Web界面
 """
 
 import json
 import os
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, render_template, send_from_directory
 from datetime import datetime
 import uuid
 
-app = Flask(__name__)
+app = Flask(__name__, template_folder='web/templates', static_folder='web/static')
 
 class LLMUniversalFile:
     """通用文件格式处理类"""
@@ -171,9 +171,123 @@ def health_check():
         'version': '1.0.0'
     })
 
+# ========== Web界面路由 ==========
+
+@app.route('/')
+def index():
+    """主页面 - 现代Web界面"""
+    return render_template('index.html')
+
+@app.route('/web/files')
+def web_files():
+    """文件管理页面"""
+    return render_template('files.html')
+
+@app.route('/web/create')
+def web_create():
+    """创建文件页面"""
+    return render_template('create.html')
+
+@app.route('/web/static/<path:filename>')
+def serve_static(filename):
+    """提供静态文件"""
+    return send_from_directory('web/static', filename)
+
+# ========== API辅助函数 ==========
+
+def get_all_files():
+    """获取所有文件详细信息"""
+    files_info = []
+    for file_id, file_data in file_storage.items():
+        files_info.append({
+            'id': file_id,
+            'title': file_data['metadata'].get('title', 'Untitled'),
+            'author': file_data['metadata'].get('author', ''),
+            'create_time': file_data['metadata'].get('create_time', ''),
+            'device_type': file_data['metadata'].get('device_type', 'unknown'),
+            'content_preview': file_data['content'].get('text', '')[:100] + '...' if len(file_data['content'].get('text', '')) > 100 else file_data['content'].get('text', '')
+        })
+    return files_info
+
+# ========== Web界面API ==========
+
+@app.route('/api/web/files', methods=['GET'])
+def web_list_files():
+    """Web界面获取文件列表"""
+    files = get_all_files()
+    return jsonify({
+        'success': True,
+        'files': files,
+        'total': len(files)
+    })
+
+@app.route('/api/web/file/<file_id>', methods=['GET'])
+def web_get_file(file_id):
+    """Web界面获取文件详情"""
+    if file_id in file_storage:
+        file_data = file_storage[file_id]
+        return jsonify({
+            'success': True,
+            'file': {
+                'id': file_id,
+                'metadata': file_data['metadata'],
+                'content': file_data['content'],
+                'export_mapping': file_data['export_mapping']
+            }
+        })
+    else:
+        return jsonify({
+            'success': False,
+            'error': 'File not found'
+        }), 404
+
+@app.route('/api/web/convert/<file_id>/<format_type>', methods=['GET'])
+def web_convert_file(file_id, format_type):
+    """Web界面格式转换"""
+    if file_id not in file_storage:
+        return jsonify({
+            'success': False,
+            'error': 'File not found'
+        }), 404
+    
+    try:
+        universal_file = file_storage[file_id]
+        converted = LLMUniversalFile.convert_to_format(universal_file, format_type)
+        
+        return jsonify({
+            'success': True,
+            'format': format_type,
+            'data': converted,
+            'formatted_data': format_converted_data(converted, format_type)
+        })
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 400
+
+def format_converted_data(data, format_type):
+    """格式化转换后的数据以便显示"""
+    if format_type == 'json':
+        return json.dumps(data, indent=2, ensure_ascii=False)
+    elif format_type == 'txt':
+        return data
+    elif format_type == 'md':
+        return data
+    elif format_type == 'csv':
+        return data
+    else:
+        return str(data)
+
+# 创建Web界面模板目录
+os.makedirs('web/templates', exist_ok=True)
+os.makedirs('web/static', exist_ok=True)
+
 if __name__ == '__main__':
     # 创建必要的目录
     os.makedirs('data', exist_ok=True)
+    os.makedirs('web/templates', exist_ok=True)
+    os.makedirs('web/static', exist_ok=True)
     
     # 启动服务器
     app.run(debug=True, host='0.0.0.0', port=5000)

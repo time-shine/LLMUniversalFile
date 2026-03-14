@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLMUniversalFile - 通用文件格式管理平台</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.10.5/dist/cdn.min.js" defer></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-lg border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <i class="fas fa-file-code text-blue-600 text-2xl mr-3"></i>
+                    <h1 class="text-xl font-bold text-gray-900">LLMUniversalFile</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="/" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium">首页</a>
+                    <a href="/web/files" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium">文件管理</a>
+                    <a href="/web/create" class="bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700">创建文件</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容区域 -->
+    <div class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        <div x-data="{ files: [], stats: {} }" x-init="loadData()">
+            <!-- 统计卡片 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="bg-white overflow-hidden shadow rounded-lg">
+                    <div class="p-5">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0">
+                                <i class="fas fa-file text-blue-600 text-2xl"></i>
+                            </div>
+                            <div class="ml-5 w-0 flex-1">
+                                <dl>
+                                    <dt class="text-sm font-medium text-gray-500 truncate">总文件数</dt>
+                                    <dd class="text-lg font-medium text-gray-900" x-text="stats.total_files || 0"></dd>
+                                </dl>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white overflow-hidden shadow rounded-lg">
+                    <div class="p-5">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0">
+                                <i class="fas fa-code text-green-600 text-2xl"></i>
+                            </div>
+                            <div class="ml-5 w-0 flex-1">
+                                <dl>
+                                    <dt class="text-sm font-medium text-gray-500 truncate">支持格式</dt>
+                                    <dd class="text-lg font-medium text-gray-900">4种</dd>
+                                </dl>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white overflow-hidden shadow rounded-lg">
+                    <div class="p-5">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0">
+                                <i class="fas fa-clock text-purple-600 text-2xl"></i>
+                            </div>
+                            <div class="ml-5 w-0 flex-1">
+                                <dl>
+                                    <dt class="text-sm font-medium text-gray-500 truncate">服务状态</dt>
+                                    <dd class="text-lg font-medium text-green-600">运行中</dd>
+                                </dl>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 最近文件 -->
+            <div class="bg-white shadow overflow-hidden sm:rounded-lg">
+                <div class="px-4 py-5 sm:p-6">
+                    <h3 class="text-lg leading-6 font-medium text-gray-900 mb-4">最近文件</h3>
+                    
+                    <div x-show="files.length === 0" class="text-center py-8">
+                        <i class="fas fa-folder-open text-gray-400 text-2xl"></i>
+                        <p class="mt-2 text-sm text-gray-600">暂无文件</p>
+                        <a href="/web/create" class="mt-2 inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700">
+                            <i class="fas fa-plus mr-2"></i>
+                            创建第一个文件
+                        </a>
+                    </div>
+                    
+                    <div x-show="files.length > 0" class="space-y-4">
+                        <template x-for="file in files.slice(0, 5)" :key="file.id">
+                            <div class="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition-colors">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex-1">
+                                        <h4 class="text-sm font-medium text-gray-900" x-text="file.title"></h4>
+                                        <p class="text-sm text-gray-500 mt-1">
+                                            <i class="fas fa-user mr-1"></i>
+                                            <span x-text="file.author"></span>
+                                            <i class="fas fa-clock ml-3 mr-1"></i>
+                                            <span x-text="new Date(file.create_time).toLocaleDateString()"></span>
+                                        </p>
+                                        <p class="text-sm text-gray-600 mt-1" x-text="file.content_preview"></p>
+                                    </div>
+                                    <div class="flex items-center space-x-2">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                            <i class="fas fa-tag mr-1"></i>
+                                            <span x-text="file.device_type"></span>
+                                        </span>
+                                        <a href="/web/files" class="text-blue-600 hover:text-blue-800">
+                                            <i class="fas fa-external-link-alt"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                    
+                    <div x-show="files.length > 5" class="mt-4 text-center">
+                        <a href="/web/files" class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                            查看所有文件 <i class="fas fa-arrow-right ml-1"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="bg-white border-t border-gray-200 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="text-center text-sm text-gray-500">
+                <p>LLMUniversalFile - 通用文件格式管理平台</p>
+                <p class="mt-1">支持多种格式转换，适合所有设备</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        function loadData() {
+            fetch('/api/web/files')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        files = data.files;
+                        stats = { total_files: data.total };
+                    }
+                });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>创建文件 - LLMUniversalFile</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.10.5/dist/cdn.min.js" defer></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-lg border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="/" class="flex items-center">
+                        <i class="fas fa-file-code text-blue-600 text-2xl mr-3"></i>
+                        <h1 class="text-xl font-bold text-gray-900">LLMUniversalFile</h1>
+                    </a>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="/" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium">首页</a>
+                    <a href="/web/files" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium">文件管理</a>
+                    <a href="/web/create" class="bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700">创建文件</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容区域 -->
+    <div class="max-w-4xl mx-auto py-6 sm:px-6 lg:px-8">
+        <div x-data="{
+            formData: {
+                title: '',
+                author: '',
+                device_type: 'desktop',
+                content: '',
+                original_format: 'text'
+            },
+            isSubmitting: false,
+            submitMessage: '',
+            submitSuccess: false,
+            fileFormats: [
+                { value: 'text', label: '纯文本', icon: 'fas fa-file-alt' },
+                { value: 'json', label: 'JSON', icon: 'fas fa-code' },
+                { value: 'markdown', label: 'Markdown', icon: 'fab fa-markdown' },
+                { value: 'html', label: 'HTML', icon: 'fab fa-html5' },
+                { value: 'csv', label: 'CSV', icon: 'fas fa-file-csv' },
+                { value: 'xml', label: 'XML', icon: 'fas fa-code' }
+            ],
+            deviceTypes: [
+                { value: 'desktop', label: '桌面端', icon: 'fas fa-desktop' },
+                { value: 'mobile', label: '移动端', icon: 'fas fa-mobile-alt' },
+                { value: 'server', label: '服务器', icon: 'fas fa-server' },
+                { value: 'embedded', label: '嵌入式', icon: 'fas fa-microchip' },
+                { value: 'camera', label: '相机', icon: 'fas fa-camera' },
+                { value: 'iot', label: '物联网设备', icon: 'fas fa-wifi' }
+            ],
+            createFile() {
+                if (!this.formData.title.trim() || !this.formData.content.trim()) {
+                    this.submitMessage = '请填写文件标题和内容';
+                    this.submitSuccess = false;
+                    return;
+                }
+
+                this.isSubmitting = true;
+                this.submitMessage = '';
+
+                fetch('/api/create', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        content: this.formData.content,
+                        metadata: {
+                            title: this.formData.title,
+                            author: this.formData.author,
+                            device_type: this.formData.device_type,
+                            original_format: this.formData.original_format
+                        }
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    this.isSubmitting = false;
+                    if (data.success) {
+                        this.submitMessage = '文件创建成功！';
+                        this.submitSuccess = true;
+                        this.resetForm();
+                        setTimeout(() => {
+                            window.location.href = '/web/files';
+                        }, 2000);
+                    } else {
+                        this.submitMessage = '创建失败：' + (data.error || '未知错误');
+                        this.submitSuccess = false;
+                    }
+                })
+                .catch(error => {
+                    this.isSubmitting = false;
+                    this.submitMessage = '网络错误，请重试';
+                    this.submitSuccess = false;
+                    console.error('创建文件错误:', error);
+                });
+            },
+            resetForm() {
+                this.formData = {
+                    title: '',
+                    author: '',
+                    device_type: 'desktop',
+                    content: '',
+                    original_format: 'text'
+                };
+            },
+            insertTemplate() {
+                this.formData.title = '我的博客文章';
+                this.formData.author = '作者姓名';
+                this.formData.content = '# 我的博客文章\n\n这是我的第一篇博客文章。\n\n## 简介\n这是一个简单的博客文章模板。\n\n## 主要内容\n- 要点一\n- 要点二\n- 要点三\n\n## 总结\n感谢阅读！';
+                this.formData.original_format = 'markdown';
+            }
+        }">
+            
+            <!-- 页面标题 -->
+            <div class="bg-white shadow rounded-lg mb-6">
+                <div class="px-6 py-8">
+                    <div class="text-center">
+                        <i class="fas fa-plus-circle text-blue-600 text-4xl mb-4"></i>
+                        <h2 class="text-2xl font-bold text-gray-900 mb-2">创建新文件</h2>
+                        <p class="text-gray-600">使用LLMUniversalFile格式创建通用文件，支持多种输出格式</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 创建表单 -->
+            <div class="bg-white shadow rounded-lg">
+                <form @submit.prevent="createFile()" class="p-6">
+                    <!-- 文件基本信息 -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">
+                            <i class="fas fa-info-circle mr-2"></i>文件基本信息
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">
+                                    <i class="fas fa-file mr-1"></i>文件标题 *
+                                </label>
+                                <input 
+                                    type="text" 
+                                    x-model="formData.title"
+                                    required
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                                    placeholder="请输入文件标题"
+                                >
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">
+                                    <i class="fas fa-user mr-1"></i>作者
+                                </label>
+                                <input 
+                                    type="text" 
+                                    x-model="formData.author"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                                    placeholder="请输入作者姓名"
+                                >
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 高级设置 -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">
+                            <i class="fas fa-cog mr-2"></i>高级设置
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">
+                                    <i class="fas fa-desktop mr-1"></i>设备类型
+                                </label>
+                                <select 
+                                    x-model="formData.device_type"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                                >
+                                    <template x-for="type in deviceTypes" :key="type.value">
+                                        <option :value="type.value">
+                                            <i :class="type.icon" class="mr-2"></i>
+                                            <span x-text="type.label"></span>
+                                        </option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">
+                                    <i class="fas fa-code-branch mr-1"></i>原始格式
+                                </label>
+                                <select 
+                                    x-model="formData.original_format"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                                >
+                                    <template x-for="format in fileFormats" :key="format.value">
+                                        <option :value="format.value">
+                                            <i :class="format.icon" class="mr-2"></i>
+                                            <span x-text="format.label"></span>
+                                        </option>
+                                    </template>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 文件内容 -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">
+                            <i class="fas fa-edit mr-2"></i>文件内容 *
+                        </h3>
+                        <div class="mb-4">
+                            <textarea 
+                                x-model="formData.content"
+                                required
+                                rows="12"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 font-mono text-sm"
+                                placeholder="请在此处输入文件内容..."
+                            ></textarea>
+                        </div>
+                        
+                        <!-- 快速模板 -->
+                        <div class="bg-gray-50 rounded-lg p-4">
+                            <h4 class="text-sm font-medium text-gray-700 mb-2">
+                                <i class="fas fa-magic mr-1"></i>快速模板
+                            </h4>
+                            <button 
+                                type="button"
+                                @click="insertTemplate()"
+                                class="px-3 py-1 bg-blue-100 text-blue-800 rounded-md text-sm hover:bg-blue-200"
+                            >
+                                <i class="fas fa-blog mr-1"></i>博客模板
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 提交按钮 -->
+                    <div class="flex justify-between items-center">
+                        <button 
+                            type="button"
+                            @click="window.location.href = '/web/files'"
+                            class="px-4 py-2 text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300"
+                        >
+                            <i class="fas fa-arrow-left mr-2"></i>返回文件管理
+                        </button>
+                        
+                        <div class="flex space-x-3">
+                            <button 
+                                type="button"
+                                @click="resetForm()"
+                                class="px-4 py-2 text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300"
+                            >
+                                <i class="fas fa-undo mr-2"></i>重置表单
+                            </button>
+                            <button 
+                                type="submit"
+                                :disabled="isSubmitting"
+                                class="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
+                            >
+                                <i class="fas fa-save mr-2"></i>
+                                <span x-show="!isSubmitting">创建文件</span>
+                                <span x-show="isSubmitting">
+                                    <i class="fas fa-spinner fa-spin mr-2"></i>创建中...
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 提交消息 -->
+            <div x-show="submitMessage" 
+                 :class="submitSuccess ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'" 
+                 class="mt-4 border rounded-lg p-4">
+                <div :class="submitSuccess ? 'text-green-800' : 'text-red-800'" class="flex items-center">
+                    <i :class="submitSuccess ? 'fas fa-check-circle' : 'fas fa-exclamation-circle'" class="mr-2"></i>
+                    <span x-text="submitMessage"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="bg-white border-t border-gray-200 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="text-center text-sm text-gray-500">
+                <p>LLMUniversalFile - 通用文件格式管理平台</p>
+                <p class="mt-1">支持多种格式转换，适合所有设备</p>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

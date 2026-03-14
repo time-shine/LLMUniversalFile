@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件管理 - LLMUniversalFile</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.10.5/dist/cdn.min.js" defer></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-lg border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="/" class="flex items-center">
+                        <i class="fas fa-file-code text-blue-600 text-2xl mr-3"></i>
+                        <h1 class="text-xl font-bold text-gray-900">LLMUniversalFile</h1>
+                    </a>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="/" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium">首页</a>
+                    <a href="/web/files" class="bg-blue-600 text-white px-3 py-2 rounded-md text-sm font-medium">文件管理</a>
+                    <a href="/web/create" class="bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700">创建文件</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容区域 -->
+    <div class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        <div x-data="{
+            files: [],
+            searchQuery: '',
+            loadFiles() {
+                fetch('/api/web/files')
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            this.files = data.files;
+                        }
+                    });
+            },
+            filteredFiles() {
+                if (!this.searchQuery) return this.files;
+                return this.files.filter(file => 
+                    file.title.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
+                    file.author.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
+                    file.content_preview.toLowerCase().includes(this.searchQuery.toLowerCase())
+                );
+            }
+        }" x-init="loadFiles()">
+            
+            <!-- 搜索和工具栏 -->
+            <div class="bg-white shadow rounded-lg mb-6">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-lg font-medium text-gray-900">文件管理</h2>
+                        <div class="flex items-center space-x-4">
+                            <div class="relative">
+                                <input 
+                                    type="text" 
+                                    x-model="searchQuery"
+                                    placeholder="搜索文件..."
+                                    class="pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                                >
+                                <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                            </div>
+                            <a href="/web/create" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 flex items-center">
+                                <i class="fas fa-plus mr-2"></i>
+                                创建文件
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 文件列表 -->
+            <div class="bg-white shadow overflow-hidden">
+                <div x-show="filteredFiles().length === 0" class="text-center py-12">
+                    <i class="fas fa-folder-open text-gray-400 text-4xl"></i>
+                    <p class="mt-2 text-gray-600">没有找到文件</p>
+                    <a href="/web/create" class="mt-4 bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 inline-flex items-center">
+                        <i class="fas fa-plus mr-2"></i>创建新文件
+                    </a>
+                </div>
+
+                <div class="divide-y divide-gray-200" x-show="filteredFiles().length > 0">
+                    <template x-for="file in filteredFiles()" :key="file.id">
+                        <div class="p-6 hover:bg-gray-50 transition-colors">
+                            <div class="flex items-center justify-between">
+                                <div class="flex-1">
+                                    <div class="flex items-center">
+                                        <h3 class="text-lg font-medium text-gray-900 mr-3" x-text="file.title"></h3>
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                            <i class="fas fa-tag mr-1"></i>
+                                            <span x-text="file.device_type"></span>
+                                        </span>
+                                    </div>
+                                    <p class="mt-1 text-sm text-gray-600">
+                                        <i class="fas fa-user mr-2"></i>
+                                        <span x-text="file.author"></span>
+                                        <i class="fas fa-clock ml-4 mr-2"></i>
+                                        <span x-text="new Date(file.create_time).toLocaleString()"></span>
+                                    </p>
+                                    <p class="mt-2 text-sm text-gray-700" x-text="file.content_preview"></p>
+                                </div>
+                                <div class="flex items-center space-x-3 ml-6">
+                                    <a href="/web/create" class="text-blue-600 hover:text-blue-800 p-2 rounded-md hover:bg-blue-50" title="创建新文件">
+                                        <i class="fas fa-plus"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="bg-white border-t border-gray-200 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="text-center text-sm text-gray-500">
+                <p>LLMUniversalFile - 通用文件格式管理平台</p>
+                <p class="mt-1">支持多种格式转换，适合所有设备</p>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
